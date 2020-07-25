@@ -1,0 +1,63 @@
+:note-caption: :information_source:
+
+This page will guide you through the non-temporary setup of the project. A quick start guide can be found inside the https://github.com/mariuskiessling/ecovacs-mqtt[↗ project's readme file].
+
+== Prerequisites
+* Make sure to have Node.js set up on your target machine or use https://github.com/nvm-sh/nvm[↗ NVM] if you can't find pre-built binaries for your platform or don't want to compile from source. I am using NVM for this guide. If you want to use a different distribution, you might adapt the steps accordingly. The project is tested against Node v10.13.0 and later.
+* Set up a MQTT broker of your choice. I am using Mosquitto for which you can find and example configuration ↗ here.
+
+== Steps
+. Install Node.js v10.13.0.
+```
+nvm install v10.13.0
+```
+
+. Clone the repository into a location of your choice. I am placing the project directly inside the home directory of my `pi` user.
+[source,bash]
+```
+git clone https://github.com/mariuskiessling/ecovacs-mqtt.git $TEST
+```
+
+. Enter the directory and copy the example config file to `config.json`.
+```
+cd ecovacs-mqtt
+cp config.example.json config.json
+```
+
+. Install the JS dependencies.
+```
+npm install
+```
++
+NOTE: Depending on the state of your system, you might encounter issues installing one of the dependencies, `node-canvas`. Please consult the https://github.com/Automattic/node-canvas[↗ node-canvas readme] to find the packages that are required to build it from source.
+
+. Fill in the configuration file with the connection details of the MQTT broker and authentication details. *Do not* delimit the topic using the `/` character. `deboot.country` needs to be your https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2[↗ ISO 3166-1, alpha-2 encoded country code].
+
+. If you are using systemd, create a new systemd unit file at `/etc/systemd/system/ecovacs-mqtt.service` with the following content.
+```
+[Unit]
+Description=ecovacs-mqtt
+After=network.target
+
+[Service]
+Environment=NODE_VERSION=v10.13.0
+ExecStart=/home/pi/.nvm/nvm-exec node app.js
+WorkingDirectory=/home/pi/ecovacs-mqtt
+StandardOutput=inherit
+StandardError=inherit
+Restart=always
+User=pi
+
+[Install]
+WantedBy=multi-user.target
+```
++
+NOTE: You might have to change the user or working directory if you placed the project in a different path and want to use a separate user to run it. The start command has to be updated in case you do not use NVM.
+
+. Enable the unit to automatically start on boot and start it.
+```
+systemctl enable ecovacs-mqtt.service
+systemctl start ecovacs-mqtt.service
+```
+
+That's it. You can check the health of the service using `systemctl status ecovacs-mqtt.service`. If your service fails to start. it is a good idea to stop it and debug the problem by directly running `node app.js` inside the project folder. If everything looks good, you should start messages to appear inside the topic you chose inside the configuration file.
